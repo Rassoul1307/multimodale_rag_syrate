@@ -1,0 +1,5 @@
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: ['build', '-f', 'Dockerfile.scheduler', '-t', 'us-east4-docker.pkg.dev/surveye-468818/cloud-run-source-deploy/alert-sync-job', '.']
+images:
+- 'us-east4-docker.pkg.dev/surveye-468818/cloud-run-source-deploy/alert-sync-job'

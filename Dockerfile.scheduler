@@ -1,0 +1,18 @@
+# Dockerfile pour le RabbitMQ Scheduler
+# Version 2 - Fix FastAPI import issue
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Installer les outils
+RUN apt-get update && apt-get install -y build-essential libpq-dev && rm -rf /var/lib/apt/lists/*
+
+# Copier dépendances
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copier code
+COPY . .
+
+# Lancer le scheduler
+CMD ["python", "rabbitmq_consumer_scheduler.py"]

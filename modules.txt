@@ -1,0 +1,44 @@
+Safety :
+  SAFETY_CAP - Non port du casque de sécurité
+  REFLECTIVE_VEST - Non port du gilet réfléchissant
+  SAFETY_UNIFORM - Non port d'un uniforme de sécurité
+  MASK - Non port du masque
+  FIRE - Détection d'incendie
+  SMOKE - Détection de fumée
+  FIRE_EQUIPMENT - Présence d'équipement anti-incendie (extincteur, etc.)
+
+Zone monitoring:
+  CROSS_LINE - Traversée d'une ligne interdite
+  LEAVE_POST - Abandon d'un poste / sortie d'une zone de responsabilité
+  INTRUSION - Intrusion dans une zone interdite
+  TRIPWIRE - Franchissement d'un fil d'alarme / barrière virtuelle
+  OVERWALL - Escalade ou franchissement d'un mur
+  CLIMB - Grimpe/ascension d'un mur
+  WANDER - Errance dans une zone restreinte
+  PARK - Stationnement interdite
+
+Behavior:
+  FIGHT - Comportement de bagarre / altercation
+  EXIT - Sortie d'une zone
+  GATHERING - Attroupement
+  SMOKING - Personne en train de fumer
+  RUN - Course / fuite
+  CALL - Appel téléphonique en cours
+  FALL - Chute détectée
+  WATCH_PHONE - Regarde son téléphone
+  SLEEP - Personne endormie
+  HOLDWEAPON - Port d'une arme détecté
+
+Personne:
+  FACE_COMPARISON_SUCCESSFUL - Reconnaissance faciale réussie (match)
+  FACE_LOW_COMPARISON_SCORE -  Reconnaissance faciale à faible confiance (Incertain)
+  STRANGER - Personne inconnue / étrangère
+  FACE_CAPTURE - Capture du visage
+  BODY_CAPTURE - Capture du corps
+  PEDESTRIAN - Piéton détecté
+  FACE - Détection du visage
+
+Vehicule :
+  VEHICLE - Véhicule détecté
+  NON_MOTOR - Véhicule non motorisé (vélo, moto a deux roux,)
+  PLATE - Lecture de plaque d'immatriculation

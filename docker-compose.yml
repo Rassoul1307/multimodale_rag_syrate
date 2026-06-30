@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq_alert_sync
+    ports:
+      - "5672:5672"      # Port AMQP
+      - "15672:15672"    # Port Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: rabbitmq
+      RABBITMQ_DEFAULT_PASS: rabbitmq
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - alert_sync
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: multimodal_rag_api
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: ${DB_HOST:-34.66.11.191}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-surveye}
+      DB_PASSWORD: ${DB_PASSWORD:-surveye@ecure6}
+      DB_NAME: ${DB_NAME:-surveye}
+      CHROMADB_HOST: ${CHROMADB_HOST:-8.228.81.168}
+      CHROMADB_PORT: ${CHROMADB_PORT:-8000}
+      CHROMADB_TOKEN: ${CHROMADB_TOKEN:-ton_token_secret}
+      VLM_URL: ${VLM_URL:-https://qwen3-vl-service-bqvwxg2cvq-uk.a.run.app/v1/chat/completions}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      VECTOR_STORE_PATH: ./chroma_db
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - alert_sync
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./.env:/app/.env
+
+  consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    container_name: multimodal_rag_consumer
+    environment:
+      DB_HOST: ${DB_HOST:-34.66.11.191}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-surveye}
+      DB_PASSWORD: ${DB_PASSWORD:-surveye@ecure6}
+      DB_NAME: ${DB_NAME:-surveye}
+      CHROMADB_HOST: ${CHROMADB_HOST:-8.228.81.168}
+      CHROMADB_PORT: ${CHROMADB_PORT:-8000}
+      CHROMADB_TOKEN: ${CHROMADB_TOKEN:-ton_token_secret}
+      VLM_URL: ${VLM_URL:-https://qwen3-vl-service-bqvwxg2cvq-uk.a.run.app/v1/chat/completions}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      VECTOR_STORE_PATH: ./chroma_db
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: rabbitmq
+      RABBITMQ_PASSWORD: rabbitmq
+      RABBITMQ_QUEUE: alert_indexing_broker
+      BATCH_SIZE: 10
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - alert_sync
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./rabbitmq_consumer.log:/app/rabbitmq_consumer.log
+      - ./.env:/app/.env
+    restart: unless-stopped
+
+volumes:
+  rabbitmq_data:
+    driver: local
+
+networks:
+  alert_sync:
+    driver: bridge

@@ -1,0 +1,25 @@
+1. Si detection_type = "car"
+    - type_de_vehicule : parmi ["berline", "suv", "camion", "fourgon", "bus", "moto", "vélo", "autre"]
+    - marque : marque principale du véhicule
+    - couleur : couleur principale de la carrosserie (si plusieurs, "multi-couleur")
+
+2. Si detection_type = "body"
+    - couleur_haut : couleur principale du vêtement supérieur (si plusieurs, "multi-couleur")
+    - type_haut : type de vêtement supérieur (ex. "chemise", "t-shirt", "robe")
+    - couleur_bas : couleur principale du vêtement inférieur (si plusieurs, "multi-couleur")
+    - type_bas : type de vêtement inférieur (ex. "pantalon", "jupe", "robe")
+    - sac : "Oui" / "Non" ("" si inconnu)
+    - parapluie : "Oui" / "Non" ("" si inconnu)
+
+3. Si detection_type = "face"
+    - sexe : "homme" / "femme"
+    - âge : parmi ["<11", "11-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
+    - foulard : "Oui" / "Non" ("" si inconnu)
+    - teint_de_peau : parmi ["clair", "brun moyen", "foncé"]
+    - coiffure : parmi ["chauve", "peu de cheveux", "cheveux courts", "cheveux longs", ""]
+    - barbe : "Oui" / "Non" ("" si inconnu)
+    - moustache : "Oui" / "Non" ("" si inconnu)
+    - chapeau : "Oui" / "Non" ("" si inconnu)
+    - capuche : "Oui" / "Non" ("" si inconnu)
+    - masque : "Oui" / "Non" ("" si inconnu)
+    - lunettes : "Oui" / "Non" ("" si inconnu)

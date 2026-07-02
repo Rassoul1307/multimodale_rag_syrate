@@ -48,29 +48,18 @@ def get_rag_system():
         embedding_model="text-embedding-3-large",
         llm_model="o4-mini",
         vlm_client=vlm_client,
-        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./chroma_db")
+        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./vector_store_data")
     )
     
     # Pre-check index
     try:
-        from llama_index.core import VectorStoreIndex, StorageContext
-        from llama_index.vector_stores.chroma import ChromaVectorStore
-        import chromadb
+        from vector_store_config import create_qdrant_client, get_collection_count, load_index_from_vector_store
         
-        chroma_client = chromadb.HttpClient(host="10.150.0.2", port=8000, headers={"Authorization": "Bearer ton_token_secret"})
-        collection = chroma_client.get_or_create_collection("multimodal_alerts")
+        client = create_qdrant_client()
+        count = get_collection_count(client)
         
-        if collection.count() > 0:
-            vector_store = ChromaVectorStore(chroma_collection=collection)
-            storage_context = StorageContext.from_defaults(vector_store=vector_store)
-            rag.index = VectorStoreIndex.from_documents(
-                [], storage_context=storage_context
-            )
-            # Actually we usually load via VectorStoreIndex.from_vector_store
-            rag.index = VectorStoreIndex.from_vector_store(
-                 vector_store=vector_store,
-                 storage_context=storage_context
-            )
+        if count > 0:
+            rag.index, _ = load_index_from_vector_store(rag.vector_store)
             return rag
         else:
             st.warning("Index is empty. Please use the 'Data Sync' section to index new alerts.")

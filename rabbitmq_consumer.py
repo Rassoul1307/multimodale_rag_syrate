@@ -90,7 +90,7 @@ class AlertConsumer:
     
     async def process_batch(self, batch: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Traite un batch d'alertes et les synchronise avec ChromaDB
+        Traite un batch d'alertes et les synchronise avec Qdrant
         
         Args:
             batch: Liste d'alertes à traiter
@@ -164,7 +164,7 @@ class AlertConsumer:
     
     async def _sync_alert(self, alert_data: Dict[str, Any], rag) -> Dict[str, Any]:
         """
-        Synchronise une alerte individuelle avec ChromaDB
+        Synchronise une alerte individuelle avec Qdrant
         
         Args:
             alert_data: Données de l'alerte
@@ -207,7 +207,7 @@ class AlertConsumer:
             # Supprimer les documents existants avec le même alert_id
             deleted_count = rag.delete_alert_by_id(alert_id)
             
-            # Insérer le document dans ChromaDB
+            # Insérer le document dans Qdrant
             if rag.index:
                 rag.index.insert_nodes([document])
             else:

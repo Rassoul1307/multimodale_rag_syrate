@@ -122,7 +122,7 @@ class AlertConsumerJob:
 
     async def process_alerts(self, alerts: List[Dict[str, Any]]) -> Dict[str, Any]:
         """
-        Traite et synchronise les alertes avec ChromaDB
+        Traite et synchronise les alertes avec Qdrant
 
         Args:
             alerts: Liste d'alertes à traiter
@@ -229,7 +229,7 @@ class AlertConsumerJob:
             # Supprimer les documents existants
             deleted_count = rag.delete_alert_by_id(alert_id)
 
-            # Insérer dans ChromaDB
+            # Insérer dans Qdrant
             if rag.index:
                 rag.index.insert_nodes([document])
             else:

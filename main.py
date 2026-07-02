@@ -75,7 +75,7 @@ def main():
         # llm_model="gpt-4o-mini",
         # llm_model="gpt-5-nano",
         vlm_client=vlm_client,
-        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./chroma_db")
+        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./vector_store_data")
     )
     
     if args.mode == "build":
@@ -92,21 +92,11 @@ def main():
         
         # Try to load existing index
         try:
-            from llama_index.core import VectorStoreIndex, StorageContext
-            from llama_index.vector_stores.chroma import ChromaVectorStore
-            import chromadb
+            from vector_store_config import create_qdrant_client, get_collection_count, load_index_from_vector_store
             
-            chroma_client = chromadb.HttpClient(host="8.228.81.168", port=8000, headers={"Authorization": "Bearer ton_token_secret"})
-            collection = chroma_client.get_or_create_collection("multimodal_alerts")
-            vector_store = ChromaVectorStore(chroma_collection=collection)
-            storage_context = StorageContext.from_defaults(vector_store=vector_store)
-            
-            # Check if index exists
-            if collection.count() > 0:
-                rag.index = VectorStoreIndex.from_vector_store(
-                    vector_store=vector_store,
-                    storage_context=storage_context
-                )
+            client = create_qdrant_client()
+            if get_collection_count(client) > 0:
+                rag.index, _ = load_index_from_vector_store(rag.vector_store)
             else:
                 print("Index not found. Building index first...")
                 rag.build_index(limit=args.limit)
@@ -138,21 +128,14 @@ def main():
         
         # Try to load existing index
         try:
-            from llama_index.core import VectorStoreIndex, StorageContext
-            from llama_index.vector_stores.chroma import ChromaVectorStore
-            import chromadb
+            from vector_store_config import create_qdrant_client, get_collection_count, load_index_from_vector_store
             
-            chroma_client = chromadb.HttpClient(host="8.228.81.168", port=8000, headers={"Authorization": "Bearer ton_token_secret"})
-            collection = chroma_client.get_or_create_collection("multimodal_alerts")
+            client = create_qdrant_client()
+            count = get_collection_count(client)
             
-            if collection.count() > 0:
-                vector_store = ChromaVectorStore(chroma_collection=collection)
-                storage_context = StorageContext.from_defaults(vector_store=vector_store)
-                rag.index = VectorStoreIndex.from_vector_store(
-                    vector_store=vector_store,
-                    storage_context=storage_context
-                )
-                print(f"Loaded existing index with {collection.count()} documents")
+            if count > 0:
+                rag.index, _ = load_index_from_vector_store(rag.vector_store)
+                print(f"Loaded existing index with {count} documents")
             else:
                 print("No existing index found. Building new index...")
                 rag.build_index(limit=args.limit)

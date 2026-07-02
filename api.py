@@ -22,9 +22,7 @@ from vlm_client import VLMClient
 
 from multimodal_rag import MultimodalRAG
 from llama_index.core import VectorStoreIndex, StorageContext
-from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core.node_parser import SentenceSplitter
-import chromadb
 from rag_system import get_rag_system
 import logging
 from langfuse import get_client
@@ -549,21 +547,21 @@ async def query_rag(request: QueryRequest):
 
     try:
         # =====================================
-        # Temps recherche ChromaDB
+        # Temps recherche Qdrant
         # =====================================
-        start_chroma = time.perf_counter()
+        start_qdrant = time.perf_counter()
 
         raw_results = rag.get_raw_alerts(
             query_text=request.query,
             tenancy_ids=request.tenancy
         )
 
-        end_chroma = time.perf_counter()
-        chroma_time = end_chroma - start_chroma
+        end_qdrant = time.perf_counter()
+        qdrant_time = end_qdrant - start_qdrant
 
         print(
-            f"[TIME] ChromaDB: {chroma_time:.2f}s "
-            f"({chroma_time * 1000:.0f} ms) | "
+            f"[TIME] Qdrant: {qdrant_time:.2f}s "
+            f"({qdrant_time * 1000:.0f} ms) | "
             f"{len(raw_results)} résultats"
         )
 
@@ -896,9 +894,9 @@ async def query_rag(request: QueryRequest):
                 "valid_count": len(valid_ids),
                 "invalid_count": len(invalid_ids),
 
-                # Temps ChromaDB
-                "chromadb_time_seconds": round(chroma_time, 2),
-                "chromadb_time_ms": round(chroma_time * 1000),
+                # Temps Qdrant
+                "qdrant_time_seconds": round(qdrant_time, 2),
+                "qdrant_time_ms": round(qdrant_time * 1000),
 
                 # Temps total
                 "total_time_seconds": round(total_time, 2),
@@ -908,9 +906,9 @@ async def query_rag(request: QueryRequest):
                 "alerts_count": len(raw_results),
 
                 # Texte prêt à afficher
-                "chromadb_summary": (
-                    f"{chroma_time:.2f}s "
-                    f"({chroma_time * 1000:.0f} ms) | "
+                "qdrant_summary": (
+                    f"{qdrant_time:.2f}s "
+                    f"({qdrant_time * 1000:.0f} ms) | "
                     f"{len(raw_results)} résultats"
                 ),
 
@@ -1046,7 +1044,7 @@ async def sync_new_alerts(request: SyncSingleAlertRequest):
             delete_time = time.time() - delete_start
             print(f"⏱️ Deletion took {delete_time:.2f}s ({deleted_count} document(s) supprimé(s))")
     
-            print(f"💾 Insertion document dans ChromaDB: {request.alert_id}")
+            print(f"💾 Insertion document dans Qdrant: {request.alert_id}")
             insert_start = time.time()
             # Insérer le document dans l'index
             if rag.index:
@@ -1061,7 +1059,7 @@ async def sync_new_alerts(request: SyncSingleAlertRequest):
                     transformations=[SentenceSplitter(chunk_size=1024)]
                 )
             insert_time = time.time() - insert_start
-            print(f"⏱️ ChromaDB insertion took {insert_time:.2f}s")
+            print(f"⏱️ Qdrant insertion took {insert_time:.2f}s")
     
             total_time = time.time() - total_start
             print(f"✅ Succès synchronisation alerte: {request.alert_id}")
@@ -1075,7 +1073,7 @@ async def sync_new_alerts(request: SyncSingleAlertRequest):
                 "timing": {
                     "total_seconds": round(total_time, 2),
                     "deletion_seconds": round(delete_time, 2),
-                    "chromadb_insertion_seconds": round(insert_time, 2),
+                    "qdrant_insertion_seconds": round(insert_time, 2),
                     "deleted_documents_count": deleted_count
                 }
             }
@@ -1131,7 +1129,7 @@ async def process_sync_job(job_id: str, request: SyncSingleAlertRequest):
             sync_jobs[job_id]["completed_at"] = time.time()
             return
 
-        # Insérer dans ChromaDB
+        # Insérer dans Qdrant
         if rag.index:
             rag.index.insert_nodes([document])
         else:
@@ -1228,7 +1226,7 @@ async def sync_new_alerts_sync(request: SyncSingleAlertRequest):
         delete_time = time.time() - delete_start
         print(f"⏱️ Deletion took {delete_time:.2f}s ({deleted_count} document(s) supprimé(s))")
 
-        print(f"💾 Insertion document dans ChromaDB: {request.alert_id}")
+        print(f"💾 Insertion document dans Qdrant: {request.alert_id}")
         insert_start = time.time()
         # Insérer le document dans l'index
         if rag.index:
@@ -1243,7 +1241,7 @@ async def sync_new_alerts_sync(request: SyncSingleAlertRequest):
                 transformations=[SentenceSplitter(chunk_size=1024)]
             )
         insert_time = time.time() - insert_start
-        print(f"⏱️ ChromaDB insertion took {insert_time:.2f}s")
+        print(f"⏱️ Qdrant insertion took {insert_time:.2f}s")
 
         total_time = time.time() - total_start
         print(f"✅ Succès synchronisation alerte: {request.alert_id}")
@@ -1257,7 +1255,7 @@ async def sync_new_alerts_sync(request: SyncSingleAlertRequest):
             "timing": {
                 "total_seconds": round(total_time, 2),
                 "deletion_seconds": round(delete_time, 2),
-                "chromadb_insertion_seconds": round(insert_time, 2),
+                "qdrant_insertion_seconds": round(insert_time, 2),
                 "deleted_documents_count": deleted_count
             }
         }

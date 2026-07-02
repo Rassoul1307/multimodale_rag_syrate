@@ -5,10 +5,7 @@ import os
 from db_loader import DatabaseLoader
 from vlm_client import VLMClient
 from multimodal_rag import MultimodalRAG
-from llama_index.core import VectorStoreIndex, StorageContext
-from llama_index.vector_stores.chroma import ChromaVectorStore
-from llama_index.core.node_parser import SentenceSplitter
-import chromadb
+from vector_store_config import create_qdrant_client, get_collection_count, load_index_from_vector_store
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -44,31 +41,21 @@ def get_rag_system() -> MultimodalRAG:
         embedding_model="text-embedding-3-large",
         llm_model="gpt-4-turbo",
         vlm_client=vlm_client,
-        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./chroma_db")
+        vector_store_path=os.getenv("VECTOR_STORE_PATH", "./vector_store_data")
     )
 
     # Initialize/Load Index
     try:
-        # HttpClient vers la VM
-        chroma_client = chromadb.HttpClient(
-            host=os.getenv("CHROMADB_HOST", "8.228.81.168"),
-            port=int(os.getenv("CHROMADB_PORT", "8000")),
-            headers={"Authorization": f"Bearer {os.getenv('CHROMADB_TOKEN', 'ton_token_secret')}"}
-        )
-        collection = chroma_client.get_or_create_collection("multimodal_alerts")
+        client = create_qdrant_client()
+        count = get_collection_count(client)
 
-        if collection.count() > 0:
-            vector_store = ChromaVectorStore(chroma_collection=collection)
-            storage_context = StorageContext.from_defaults(vector_store=vector_store)
-            rag.index = VectorStoreIndex.from_vector_store(
-                vector_store=vector_store,
-                storage_context=storage_context
-            )
-            print(f"✅ ChromaDB VM connecté — {collection.count()} documents chargés")
+        if count > 0:
+            rag.index, _ = load_index_from_vector_store(rag.vector_store)
+            print(f"✅ Qdrant VM connecté — {count} documents chargés")
         else:
             print("⚠️ Collection vide. Documents need to be built first.")
     except Exception as e:
-        print(f"❌ Erreur connexion ChromaDB VM: {e}")
+        print(f"❌ Erreur connexion Qdrant VM: {e}")
 
     rag_system = rag
     return rag_system

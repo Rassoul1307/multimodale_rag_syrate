@@ -20,7 +20,7 @@ node_modules
 *.pth
 *.onnx
 *.h5
-chroma_db
+vector_store_data
 data
 datasets
 models

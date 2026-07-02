@@ -30,7 +30,7 @@ def example_build_and_query():
     rag = MultimodalRAG(
         db_loader=db_loader,
         vlm_client=vlm_client,
-        vector_store_path="./chroma_db"
+        vector_store_path="./vector_store_data"
     )
     
     # Build index with first 50 alerts (for testing)

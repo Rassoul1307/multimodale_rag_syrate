@@ -33,12 +33,13 @@ services:
       DB_USER: ${DB_USER:-surveye}
       DB_PASSWORD: ${DB_PASSWORD:-surveye@ecure6}
       DB_NAME: ${DB_NAME:-surveye}
-      CHROMADB_HOST: ${CHROMADB_HOST:-8.228.81.168}
-      CHROMADB_PORT: ${CHROMADB_PORT:-8000}
-      CHROMADB_TOKEN: ${CHROMADB_TOKEN:-ton_token_secret}
+      QDRANT_HOST: ${QDRANT_HOST:-localhost}
+      QDRANT_PORT: ${QDRANT_PORT:-6333}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-multimodal_alerts}
       VLM_URL: ${VLM_URL:-https://qwen3-vl-service-bqvwxg2cvq-uk.a.run.app/v1/chat/completions}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      VECTOR_STORE_PATH: ./chroma_db
+      VECTOR_STORE_PATH: ./vector_store_data
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
     depends_on:
@@ -47,7 +48,7 @@ services:
     networks:
       - alert_sync
     volumes:
-      - ./chroma_db:/app/chroma_db
+      - ./vector_store_data:/app/vector_store_data
       - ./.env:/app/.env
 
   consumer:
@@ -61,12 +62,13 @@ services:
       DB_USER: ${DB_USER:-surveye}
       DB_PASSWORD: ${DB_PASSWORD:-surveye@ecure6}
       DB_NAME: ${DB_NAME:-surveye}
-      CHROMADB_HOST: ${CHROMADB_HOST:-8.228.81.168}
-      CHROMADB_PORT: ${CHROMADB_PORT:-8000}
-      CHROMADB_TOKEN: ${CHROMADB_TOKEN:-ton_token_secret}
+      QDRANT_HOST: ${QDRANT_HOST:-localhost}
+      QDRANT_PORT: ${QDRANT_PORT:-6333}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:-multimodal_alerts}
       VLM_URL: ${VLM_URL:-https://qwen3-vl-service-bqvwxg2cvq-uk.a.run.app/v1/chat/completions}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      VECTOR_STORE_PATH: ./chroma_db
+      VECTOR_STORE_PATH: ./vector_store_data
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: rabbitmq
@@ -79,7 +81,7 @@ services:
     networks:
       - alert_sync
     volumes:
-      - ./chroma_db:/app/chroma_db
+      - ./vector_store_data:/app/vector_store_data
       - ./rabbitmq_consumer.log:/app/rabbitmq_consumer.log
       - ./.env:/app/.env
     restart: unless-stopped

@@ -11,17 +11,21 @@ from io import BytesIO
 from llama_index.core import VectorStoreIndex, StorageContext, Document
 from llama_index.core.schema import TextNode, NodeWithScore
 from llama_index.embeddings.openai import OpenAIEmbedding
-from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core.query_engine import RetrieverQueryEngine
 from llama_index.core.retrievers import VectorIndexRetriever 
 from llama_index.core.node_parser import SentenceSplitter
-from llama_index.core.vector_stores.types import VectorStoreQueryMode, MetadataFilters, MetadataFilter, FilterCondition
 from llama_index.core.retrievers import VectorIndexAutoRetriever
-from llama_index.core.vector_stores.types import MetadataInfo, VectorStoreInfo
+from llama_index.core.vector_stores.types import MetadataInfo, VectorStoreInfo, VectorStoreQueryMode
 
 from llama_index.core import Settings
-import chromadb
 from PIL import Image
+from vector_store_config import (
+    create_qdrant_client,
+    create_vector_store,
+    delete_points_by_alert_id,
+    get_qdrant_config,
+    reset_collection,
+)
 Settings.chunk_size=1024
 from db_loader import DatabaseLoader
 from vlm_client import VLMClient
@@ -47,7 +51,7 @@ class MultimodalRAG:
         db_loader: DatabaseLoader,
         vlm_client: VLMClient,
         embedding_model: Optional[str] = None,
-        vector_store_path: str = "./chroma_db",
+        vector_store_path: str = "./vector_store_data",
         llm_model: Optional[str] = None
     ):
         """
@@ -81,29 +85,26 @@ class MultimodalRAG:
         self.index = None
     
     def _init_vector_store(self):
-        """Initialize ChromaDB vector store."""
-        host = os.getenv("CHROMADB_HOST", "8.228.81.168")
-        port = int(os.getenv("CHROMADB_PORT", "8000"))
-        token = os.getenv("CHROMADB_TOKEN", "ton_token_secret")
-        
+        """Initialize Qdrant vector store."""
+        cfg = get_qdrant_config()
         try:
-            chroma_client = chromadb.HttpClient(
-                host=host, 
-                port=port, 
-                headers={"Authorization": f"Bearer {token}"}
+            self.qdrant_client = create_qdrant_client()
+            self.vector_store = create_vector_store(client=self.qdrant_client)
+            print(
+                f"✅ Qdrant connected successfully to "
+                f"{cfg['host']}:{cfg['port']} (collection: {cfg['collection_name']})"
             )
-            collection = chroma_client.get_or_create_collection("multimodal_alerts")
-            self.vector_store = ChromaVectorStore(chroma_collection=collection)
-            self.chroma_collection = collection  # Store collection for direct access
-            print(f"✅ ChromaDB connected successfully to {host}:{port}")
         except Exception as e:
-            print(f"❌ Error connecting to ChromaDB at {host}:{port}: {e}")
+            print(
+                f"❌ Error connecting to Qdrant at "
+                f"{cfg['host']}:{cfg['port']}: {e}"
+            )
             self.vector_store = None
-            self.chroma_collection = None
+            self.qdrant_client = None
 
     def delete_alert_by_id(self, alert_id: str) -> int:
         """
-        Supprime tous les documents avec l'alert_id spécifié de ChromaDB.
+        Supprime tous les documents avec l'alert_id spécifié de Qdrant.
 
         Args:
             alert_id: ID de l'alerte à supprimer
@@ -112,21 +113,17 @@ class MultimodalRAG:
             Nombre de documents supprimés
         """
         try:
-            # Récupérer tous les documents avec cet alert_id
-            results = self.chroma_collection.get(
-                where={"alert_id": alert_id}
-            )
+            if not self.qdrant_client:
+                print("⚠️ Client Qdrant non initialisé")
+                return 0
 
-            deleted_count = 0
-            if results and results.get('ids'):
-                ids_to_delete = results['ids']
-                deleted_count = len(ids_to_delete)
+            deleted_count = delete_points_by_alert_id(self.qdrant_client, alert_id)
 
-                print(f"🗑️ Suppression de {deleted_count} document(s) existant(s) pour alert_id: {alert_id}")
-
-                # Supprimer les documents
-                self.chroma_collection.delete(ids=ids_to_delete)
-
+            if deleted_count:
+                print(
+                    f"🗑️ Suppression de {deleted_count} document(s) existant(s) "
+                    f"pour alert_id: {alert_id}"
+                )
                 print(f"✅ {deleted_count} document(s) supprimé(s)")
             else:
                 print(f"ℹ️ Aucun document existant pour alert_id: {alert_id}")
@@ -750,29 +747,13 @@ class MultimodalRAG:
 
     def reset_database(self) -> str:
         """
-        Reset the ChromaDB database and sync metadata.
+        Reset the Qdrant collection and sync metadata.
         This deletes the collection and the last_sync_metadata.json file.
         """
         try:
-            # 1. Delete ChromaDB collection
-            host = os.getenv("CHROMADB_HOST", "8.228.81.168")
-            port = int(os.getenv("CHROMADB_PORT", "8000"))
-            token = os.getenv("CHROMADB_TOKEN", "ton_token_secret")
-            
-            chroma_client = chromadb.HttpClient(
-                host=host, 
-                port=port, 
-                headers={"Authorization": f"Bearer {token}"}
-            )
-            try:
-                chroma_client.delete_collection("multimodal_alerts")
-                print("Deleted existing collection 'multimodal_alerts'.")
-            except Exception as e:
-                print(f"Collection might not exist or could not be deleted: {e}")
-            
-            # Re-create empty collection
-            collection = chroma_client.get_or_create_collection("multimodal_alerts")
-            self.vector_store = ChromaVectorStore(chroma_collection=collection)
+            # 1. Delete Qdrant collection
+            self.vector_store = reset_collection(client=self.qdrant_client)
+            print("Deleted existing Qdrant collection.")
             self.index = None
             
             # 2. Delete sync metadata file
@@ -865,7 +846,7 @@ class MultimodalRAG:
         retriever = VectorIndexRetriever(index=self.index, similarity_top_k=top_k)
         nodes = retriever.retrieve(query_text)
 
-        # --- 2. PRÉPARATION DES RÉSULTATS DIRECTEMENT DEPUIS CHROMADB ---
+        # --- 2. PRÉPARATION DES RÉSULTATS DEPUIS LE VECTOR STORE ---
         results = []
 
         for node in nodes:
@@ -1203,7 +1184,7 @@ class MultimodalRAG:
         retriever = VectorIndexRetriever(index=self.index, similarity_top_k=top_k)
         nodes = retriever.retrieve(query_text)
 
-        # --- 3. PRÉPARATION DES RÉSULTATS DIRECTEMENT DEPUIS CHROMADB ---
+        # --- 3. PRÉPARATION DES RÉSULTATS DEPUIS LE VECTOR STORE ---
         results = []
 
         context_blocks = []
